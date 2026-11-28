@@ -1,0 +1,9 @@
+# Vivado project folder is rebuilt from scripts/create_project.tcl
+vivado/
+.Xil/
+xsim.dir/
+*.jou
+*.log
+*.str
+*.wdb
+*.pb
