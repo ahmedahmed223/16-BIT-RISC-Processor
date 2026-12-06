@@ -14,13 +14,15 @@
 --   Prog_Sel picks the program:
 --     000 = Program 1, 001 = Program 2
 --     010 = xor test, 011 = bne test, 100 = ori test, 101 = sra test
---   (the zybo button toggles 000 / 001, so both programs run without a new bitstream)
+--     110 = Program 3 (bonus, bubble sort)
+--   (the zybo button steps through Program 1, 2 and 3, so all three run without a new bitstream)
 --
 -- Dependencies:
 --
 -- Revision:
 -- Revision 0.01 - File Created
 -- Revision 0.02 - extension test programs added
+-- Revision 0.03 - Program 3 (bubble sort) added
 -- Additional Comments: machine code is the same as the Week 1 report
 --
 ----------------------------------------------------------------------------------
@@ -159,8 +161,43 @@ constant SRA_TEST : rom_type := (
     x"F0", x"00",   -- 16: halt
     others => x"00");
 
+-- Program 3 (bonus): bubble sort of 6 words, {9, 3, 14, 1, 7, 5} -> {1, 3, 5, 7, 9, 14}
+--   r1 = end (address of the last word still unsorted), r2 = p, r3 = A[p], r4 = A[p+1]
+--   nested loops built from slt, beq and jmp, the same as Program 2
+constant PROGRAM_3 : rom_type := (
+    x"20", x"49",   -- 00: addi r1, r0, 9     ; load the starting values
+    x"50", x"40",   -- 02: sw   r1, 0(r0)     ; mem[0] = 9
+    x"20", x"43",   -- 04: addi r1, r0, 3
+    x"50", x"42",   -- 06: sw   r1, 2(r0)     ; mem[2] = 3
+    x"20", x"4E",   -- 08: addi r1, r0, 14
+    x"50", x"44",   -- 0A: sw   r1, 4(r0)     ; mem[4] = 14
+    x"20", x"41",   -- 0C: addi r1, r0, 1
+    x"50", x"46",   -- 0E: sw   r1, 6(r0)     ; mem[6] = 1
+    x"20", x"47",   -- 10: addi r1, r0, 7
+    x"50", x"48",   -- 12: sw   r1, 8(r0)     ; mem[8] = 7
+    x"20", x"45",   -- 14: addi r1, r0, 5
+    x"50", x"4A",   -- 16: sw   r1, 10(r0)    ; mem[10] = 5
+    x"20", x"4A",   -- 18: addi r1, r0, 10    ; end = 10 (last word)
+    x"00", x"6C",   -- 1A: OUTER: slt r5, r0, r1   ; 0 < end ?
+    x"6A", x"0D",   -- 1C: beq  r5, r0, DONE  ; end = 0: sorted
+    x"00", x"10",   -- 1E: add  r2, r0, r0    ; p = 0
+    x"04", x"6C",   -- 20: INNER: slt r5, r2, r1   ; p < end ?
+    x"6A", x"08",   -- 22: beq  r5, r0, NEXT  ; pass done
+    x"44", x"C0",   -- 24: lw   r3, 0(r2)     ; A[p]
+    x"45", x"02",   -- 26: lw   r4, 2(r2)     ; A[p+1]
+    x"08", x"EC",   -- 28: slt  r5, r4, r3    ; A[p+1] < A[p] ?
+    x"6A", x"02",   -- 2A: beq  r5, r0, NOSWAP
+    x"55", x"00",   -- 2C: sw   r4, 0(r2)     ; swap
+    x"54", x"C2",   -- 2E: sw   r3, 2(r2)
+    x"24", x"82",   -- 30: NOSWAP: addi r2, r2, 2  ; p = p + 2
+    x"9F", x"F6",   -- 32: jmp  INNER
+    x"22", x"7E",   -- 34: NEXT: addi r1, r1, -2   ; end = end - 2
+    x"9F", x"F1",   -- 36: jmp  OUTER
+    x"F0", x"00",   -- 38: DONE: halt
+    others => x"00");
+
 signal even_addr, odd_addr : integer range 0 to 255;
-signal Instr_1, Instr_2, Instr_Xor, Instr_Bne, Instr_Ori, Instr_Sra : STD_LOGIC_VECTOR(15 downto 0);
+signal Instr_1, Instr_2, Instr_3, Instr_Xor, Instr_Bne, Instr_Ori, Instr_Sra : STD_LOGIC_VECTOR(15 downto 0);
 
 begin
 
@@ -170,6 +207,7 @@ odd_addr  <= to_integer(unsigned(Address(7 downto 1) & '1'));
 
 Instr_1   <= PROGRAM_1(even_addr) & PROGRAM_1(odd_addr);
 Instr_2   <= PROGRAM_2(even_addr) & PROGRAM_2(odd_addr);
+Instr_3   <= PROGRAM_3(even_addr) & PROGRAM_3(odd_addr);
 Instr_Xor <= XOR_TEST(even_addr) & XOR_TEST(odd_addr);
 Instr_Bne <= BNE_TEST(even_addr) & BNE_TEST(odd_addr);
 Instr_Ori <= ORI_TEST(even_addr) & ORI_TEST(odd_addr);
@@ -182,6 +220,7 @@ with Prog_Sel select Instruction <=
     Instr_Bne       when "011",
     Instr_Ori       when "100",
     Instr_Sra       when "101",
+    Instr_3         when "110",
     (others => '0') when others;
 
 end Behavioral;

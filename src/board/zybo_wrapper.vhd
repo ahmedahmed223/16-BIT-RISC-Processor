@@ -12,7 +12,7 @@
 --   BTN0  reset
 --   BTN1  step, one press = one CPU clock (debounced)
 --   BTN2  viewer page, words 0-7 or words 8-15
---   BTN3  program select, Program 1 or Program 2 (press reset after)
+--   BTN3  program select, Program 1 -> 2 -> 3 -> 1 (press reset after)
 --   SW3   0 = step mode, 1 = run mode (slow clock, a few Hz)
 --   SW2-0 memory viewer word (address = word x 2)
 --   7 seg (Pmod JC / JD, same pins as Lab 3), in hex:
@@ -20,7 +20,7 @@
 --         run mode:  the low byte of the selected memory word
 --   LED0  HALT
 --   LED1  viewer page 2 (words 8-15)
---   LED2  Program 2 selected
+--   LED2  off = Program 1, on = Program 2, blinking = Program 3
 --   LED3  blinks every CPU clock
 --
 -- Dependencies: cpu_top, button_conditioner, clock_divider (Lab 4),
@@ -28,7 +28,8 @@
 --
 -- Revision:
 -- Revision 0.01 - File Created
--- Additional Comments: every value the two programs leave in memory fits in a byte,
+-- Revision 0.02 - BTN3 also selects Program 3 (bubble sort)
+-- Additional Comments: every value the programs leave in memory fits in a byte,
 --                      so 2 digits are enough (143 shows as 8F)
 --
 ----------------------------------------------------------------------------------
@@ -97,7 +98,8 @@ signal rst_s0, rst_s : STD_LOGIC := '0';
 signal sw_s0, sw_s : STD_LOGIC_VECTOR(3 downto 0) := "0000";
 
 signal step_press, page_press, prog_press, tick, pov_clk : STD_LOGIC;
-signal cpu_clk, heartbeat, page, prog_sel : STD_LOGIC := '0';
+signal cpu_clk, heartbeat, page, blink : STD_LOGIC := '0';
+signal prog_sel : STD_LOGIC_VECTOR(1 downto 0) := "00";   -- 00 = Program 1, 01 = Program 2, 10 = Program 3
 signal halted : STD_LOGIC;
 signal prog_num : STD_LOGIC_VECTOR(2 downto 0);
 signal view_word : STD_LOGIC_VECTOR(3 downto 0);
@@ -146,7 +148,15 @@ begin
             page <= not page;
         end if;
         if prog_press = '1' then
-            prog_sel <= not prog_sel;
+            case prog_sel is
+                when "00"   => prog_sel <= "01";
+                when "01"   => prog_sel <= "10";
+                when others => prog_sel <= "00";
+            end case;
+        end if;
+        -- LED2 blink for Program 3 (flips every run tick, 2 Hz)
+        if tick = '1' then
+            blink <= not blink;
         end if;
     end if;
 end process;
@@ -159,8 +169,11 @@ begin
     end if;
 end process;
 
--- the button picks Program 1 (000) or Program 2 (001)
-prog_num <= "00" & prog_sel;
+-- the button picks Program 1 (000), Program 2 (001) or Program 3 (110)
+with prog_sel select prog_num <=
+    "000" when "00",
+    "001" when "01",
+    "110" when others;
 
 CPU: cpu_top port map (
     clk => cpu_clk,
@@ -193,7 +206,9 @@ Display: SS_PoV_Driver port map (
 
 Led(0) <= halted;
 Led(1) <= page;
-Led(2) <= prog_sel;
+Led(2) <= '1'   when prog_sel = "01" else
+          blink when prog_sel = "10" else
+          '0';
 Led(3) <= heartbeat;
 
 end structural;

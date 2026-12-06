@@ -11,12 +11,13 @@
 -- Description: self checking testbench for the board wrapper
 --   small generics so it runs fast (tick every 4 clocks, debounce 3, PoV 5)
 --   step button (display shows the PC), run mode until the HALT LED, memory viewer on the 7 seg,
---   viewer page button, program select button (Program 1 then Program 2)
+--   viewer page button, program select button (Program 1, Program 2, then Program 3)
 --
 -- Dependencies: zybo_wrapper.vhd (and everything under it), tb_pkg.vhd
 --
 -- Revision:
 -- Revision 0.01 - File Created
+-- Revision 0.02 - Program 3 (bubble sort) run added
 -- Additional Comments:
 --
 ----------------------------------------------------------------------------------
@@ -54,6 +55,8 @@ constant SEG : seg_arr := ("0111111", "0000110", "1011011", "1001111", "1100110"
 
 type int_arr is array(0 to 7) of natural;
 constant P1_Mem : int_arr := (5, 12, 17, 13, 4, 9, 16, 7);
+-- Program 3 sorted array (words 0-5)
+constant P3_Mem : int_arr := (1, 3, 5, 7, 9, 14, 0, 0);
 
 signal Clk_s : STD_LOGIC := '0';
 signal running : boolean := true;
@@ -201,6 +204,25 @@ begin
     check_led(1, '1', "viewer page 2 (words 8-15)");
     view(8, 13);      -- Fib[7] at address 16
     view(9, 143);     -- result at address 18, shows 8F
+
+    -- Program 3: select it, reset, run (LED2 blinks)
+    press(3);
+    check_led(1, '1', "still on viewer page 2");
+    press(2);
+    check_led(1, '0', "viewer back to page 1 (words 0-7)");
+    do_reset;
+    check_led(0, '0', "HALT LED off after reset");
+    wait until Led_s(2)'event for 40 * T_CLK;
+    if Led_s(2)'event then
+        report "pass Program 3 selected (LED2 blinking)";
+    else
+        report "FAIL Program 3 selected, LED2 is not blinking" severity error;
+        errors := errors + 1;
+    end if;
+    wait_for_halt("Program 3");
+    for i in 0 to 5 loop
+        view(i, P3_Mem(i));
+    end loop;
 
     final_report("tb_zybo_wrapper", errors);
     running <= false;
