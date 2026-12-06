@@ -54,7 +54,7 @@ architecture structural of zybo_wrapper is
 component cpu_top is
     Port ( clk : in STD_LOGIC;
            rst : in STD_LOGIC;
-           Prog_Sel : in STD_LOGIC;
+           Prog_Sel : in STD_LOGIC_VECTOR (2 downto 0);
            View_Address : in STD_LOGIC_VECTOR (7 downto 0);
            View_Data : out STD_LOGIC_VECTOR (15 downto 0);
            Halted : out STD_LOGIC;
@@ -99,6 +99,7 @@ signal sw_s0, sw_s : STD_LOGIC_VECTOR(3 downto 0) := "0000";
 signal step_press, page_press, prog_press, tick, pov_clk : STD_LOGIC;
 signal cpu_clk, heartbeat, page, prog_sel : STD_LOGIC := '0';
 signal halted : STD_LOGIC;
+signal prog_num : STD_LOGIC_VECTOR(2 downto 0);
 signal view_word : STD_LOGIC_VECTOR(3 downto 0);
 signal PC, show : STD_LOGIC_VECTOR(7 downto 0);
 signal View_Address : STD_LOGIC_VECTOR(7 downto 0);
@@ -158,10 +159,13 @@ begin
     end if;
 end process;
 
+-- the button picks Program 1 (000) or Program 2 (001)
+prog_num <= "00" & prog_sel;
+
 CPU: cpu_top port map (
     clk => cpu_clk,
     rst => rst_s,
-    Prog_Sel => prog_sel,
+    Prog_Sel => prog_num,
     View_Address => View_Address,
     View_Data => View_Data,
     Halted => halted,

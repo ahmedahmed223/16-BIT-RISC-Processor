@@ -9,7 +9,7 @@
 -- Target Devices: Zybo (xc7z010clg400-1)
 -- Tool Versions: Vivado 2025.2
 -- Description: Program 1 testbench (data and ALU operations)
---   program memory is set to Program 1 (Prog_Sel = 0), PC starts at 0
+--   program memory is set to Program 1 (Prog_Sel = 000), PC starts at 0
 --   runs until HALT, counts the clock cycles, then checks data memory
 --   expected memory (addresses 0, 2, ... 14): 5, 12, 17, 13, 4, 9, 16, 7
 --   predicted cycles: 88
@@ -37,7 +37,7 @@ architecture sim of tb_program1 is
 component cpu_top is
     Port ( clk : in STD_LOGIC;
            rst : in STD_LOGIC;
-           Prog_Sel : in STD_LOGIC;
+           Prog_Sel : in STD_LOGIC_VECTOR (2 downto 0);
            View_Address : in STD_LOGIC_VECTOR (7 downto 0);
            View_Data : out STD_LOGIC_VECTOR (15 downto 0);
            Halted : out STD_LOGIC;
@@ -68,7 +68,7 @@ begin
 UUT: cpu_top port map (
     clk => clk_s,
     rst => rst_s,
-    Prog_Sel => '0',
+    Prog_Sel => "000",
     View_Address => View_Address_s,
     View_Data => View_Data_s,
     Halted => Halted_s,

@@ -15,10 +15,10 @@
 --   0010 and1
 --   0011 or1
 --   0100 slt  (signed)
---   0101 xor1 (Member 1 extension, not added yet)
+--   0101 xor1 (Member 1 extension)
 --   0110 shl  (shift left 1, 0 in)
 --   0111 shr  (shift right 1, 0 in)
---   1000 sra  (Member 4 extension, not added yet)
+--   1000 sra  (Member 4 extension, shift right 1, sign bit copied in)
 --   Zero = 1 when the result is 0, beq / bne use it
 --   Carry / Overflow only mean something for add and sub
 --
@@ -68,8 +68,10 @@ with OP select res <=
     A AND B              when "0010",
     A OR B               when "0011",
     slt_o                when "0100",
+    A XOR B              when "0101",
     A(14 downto 0) & '0' when "0110",
     '0' & A(15 downto 1) when "0111",
+    A(15) & A(15 downto 1) when "1000",
     (others => '0')      when others;
 
 Result <= res;

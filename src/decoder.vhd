@@ -20,7 +20,8 @@
 --
 -- Revision:
 -- Revision 0.01 - File Created
--- Additional Comments: xor, bne, ori, sra are the member extensions, added later
+-- Additional Comments: member extensions: xor (funct 101), sra (funct 010),
+--   bne (opcode 0111), ori (opcode 1000)
 --
 ----------------------------------------------------------------------------------
 
@@ -42,6 +43,7 @@ entity decoder is
            Is_Jmp : out STD_LOGIC;
            Is_Halt : out STD_LOGIC;
            Is_Beq : out STD_LOGIC;
+           Is_Bne : out STD_LOGIC;
            Is_Lw : out STD_LOGIC;
            Is_Sw : out STD_LOGIC);
 end decoder;
@@ -75,6 +77,7 @@ begin
     Is_Jmp   <= '0';
     Is_Halt  <= '0';
     Is_Beq   <= '0';
+    Is_Bne   <= '0';
     Is_Lw    <= '0';
     Is_Sw    <= '0';
 
@@ -87,6 +90,7 @@ begin
                 when "010"  => OP <= "0010";   -- and1
                 when "011"  => OP <= "0011";   -- or1
                 when "100"  => OP <= "0100";   -- slt
+                when "101"  => OP <= "0101";   -- xor -> xor1
                 when others => OP <= "0000";
             end case;
         when "0001" =>              -- R-format shifts, rt not used
@@ -94,6 +98,7 @@ begin
             case funct is
                 when "000"  => OP <= "0110";   -- sll -> shl
                 when "001"  => OP <= "0111";   -- srl -> shr
+                when "010"  => OP <= "1000";   -- sra
                 when others => OP <= "0000";
             end case;
         when "0010" =>              -- addi
@@ -114,6 +119,12 @@ begin
         when "0110" =>              -- beq, ALU does rs - rt
             OP <= "0001";
             Is_Beq <= '1';
+        when "0111" =>              -- bne, same ALU work as beq
+            OP <= "0001";
+            Is_Bne <= '1';
+        when "1000" =>              -- ori, same as andi but OR
+            REGorIMM <= '1';
+            OP <= "0011";
         when "1001" =>              -- jmp
             Is_Jmp <= '1';
         when "1111" =>              -- halt

@@ -36,6 +36,7 @@ entity control_fsm is
            Is_Jmp : in STD_LOGIC;
            Is_Halt : in STD_LOGIC;
            Is_Beq : in STD_LOGIC;
+           Is_Bne : in STD_LOGIC;
            Is_Lw : in STD_LOGIC;
            Is_Sw : in STD_LOGIC;
            Zero : in STD_LOGIC;
@@ -65,7 +66,7 @@ begin
 end process;
 
 -- next state and outputs
-process(state, Is_Jmp, Is_Halt, Is_Beq, Is_Lw, Is_Sw, Zero)
+process(state, Is_Jmp, Is_Halt, Is_Beq, Is_Bne, Is_Lw, Is_Sw, Zero)
 begin
     -- defaults at the top so nothing latches
     next_state <= S0;
@@ -92,8 +93,9 @@ begin
             end if;
 
         when S2 =>                          -- execute
-            if Is_Beq = '1' then
-                if Zero = '1' then          -- taken
+            if Is_Beq = '1' or Is_Bne = '1' then
+                -- beq taken when Zero = 1, bne taken when Zero = 0
+                if (Is_Beq = '1' and Zero = '1') or (Is_Bne = '1' and Zero = '0') then
                     PCSelect <= "10";
                 end if;
                 next_state <= S0;

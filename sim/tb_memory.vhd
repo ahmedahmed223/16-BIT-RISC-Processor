@@ -32,7 +32,7 @@ end tb_memory;
 architecture tb_memory_stimulus of tb_memory is
 
 component prog_mem is
-    Port ( Prog_Sel : in STD_LOGIC;
+    Port ( Prog_Sel : in STD_LOGIC_VECTOR (2 downto 0);
            Address : in STD_LOGIC_VECTOR (7 downto 0);
            Instruction : out STD_LOGIC_VECTOR (15 downto 0));
 end component;
@@ -60,12 +60,12 @@ signal Write_Data_s, Read_Data_s, View_Data_s : STD_LOGIC_VECTOR(15 downto 0) :=
 begin
 
 PM1: prog_mem port map (
-    Prog_Sel => '0',
+    Prog_Sel => "000",
     Address => PAddr_s,
     Instruction => Instr1_s);
 
 PM2: prog_mem port map (
-    Prog_Sel => '1',
+    Prog_Sel => "001",
     Address => PAddr_s,
     Instruction => Instr2_s);
 

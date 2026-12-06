@@ -38,6 +38,7 @@ component control_fsm is
            Is_Jmp : in STD_LOGIC;
            Is_Halt : in STD_LOGIC;
            Is_Beq : in STD_LOGIC;
+           Is_Bne : in STD_LOGIC;
            Is_Lw : in STD_LOGIC;
            Is_Sw : in STD_LOGIC;
            Zero : in STD_LOGIC;
@@ -54,7 +55,7 @@ constant T_CLK : time := 8 ns;
 signal clk_s : STD_LOGIC := '0';
 signal running : boolean := true;
 signal rst_s : STD_LOGIC := '0';
-signal Is_Jmp_s, Is_Halt_s, Is_Beq_s, Is_Lw_s, Is_Sw_s, Zero_s : STD_LOGIC := '0';
+signal Is_Jmp_s, Is_Halt_s, Is_Beq_s, Is_Bne_s, Is_Lw_s, Is_Sw_s, Zero_s : STD_LOGIC := '0';
 signal PCSelect_s : STD_LOGIC_VECTOR(1 downto 0);
 signal RegW_s, MemW_s, Instr_Load_s, Halt_s : STD_LOGIC;
 signal State_s : STD_LOGIC_VECTOR(2 downto 0);
@@ -68,6 +69,7 @@ UUT: control_fsm port map (
     Is_Jmp => Is_Jmp_s,
     Is_Halt => Is_Halt_s,
     Is_Beq => Is_Beq_s,
+    Is_Bne => Is_Bne_s,
     Is_Lw => Is_Lw_s,
     Is_Sw => Is_Sw_s,
     Zero => Zero_s,
@@ -137,6 +139,19 @@ begin
     expect("beq not taken S0", x"042");
     expect("beq not taken S1", x"1C0");
     expect("beq not taken S2 PCSelect 11", x"2C0");
+
+    -- bne (Member 2): taken when Zero = 0, the opposite of beq
+    set_type('0', '0', '0', '0', '0', '0');
+    Is_Bne_s <= '1';
+    expect("bne taken S0", x"042");
+    expect("bne taken S1", x"1C0");
+    expect("bne taken S2 PCSelect 10", x"280");
+
+    Zero_s <= '1';
+    expect("bne not taken S0", x"042");
+    expect("bne not taken S1", x"1C0");
+    expect("bne not taken S2 PCSelect 11", x"2C0");
+    Is_Bne_s <= '0';
 
     -- jmp: PCSelect 00 in S1
     set_type('1', '0', '0', '0', '0', '0');

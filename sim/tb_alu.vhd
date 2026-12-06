@@ -40,21 +40,27 @@ component alu is
            Overflow : out STD_LOGIC);
 end component;
 
-constant N : integer := 16;
+-- cases 17 to 18 are xor (Member 1), 19 to 21 are sra (Member 4)
+constant N : integer := 21;
 type word_arr is array(1 to N) of STD_LOGIC_VECTOR(15 downto 0);
 type nib_arr is array(1 to N) of STD_LOGIC_VECTOR(3 downto 0);
 
 constant A_Array : word_arr := (x"0005", x"FFFF", x"7FFF", x"000C", x"0005", x"8000", x"0003", x"000D",
-                                x"0005", x"0003", x"FFFA", x"0003", x"0005", x"8001", x"000C", x"8000");
+                                x"0005", x"0003", x"FFFA", x"0003", x"0005", x"8001", x"000C", x"8000",
+                                x"000C", x"1234", x"FFF8", x"000C", x"8000");
 constant B_Array : word_arr := (x"000C", x"0001", x"0001", x"0005", x"0005", x"0001", x"0005", x"0007",
-                                x"000C", x"000D", x"0003", x"FFFA", x"0000", x"0000", x"0000", x"0000");
+                                x"000C", x"000D", x"0003", x"FFFA", x"0000", x"0000", x"0000", x"0000",
+                                x"000A", x"1234", x"0000", x"0000", x"0000");
 constant OP_Array : nib_arr := ("0000", "0000", "0000", "0001", "0001", "0001", "0001", "0010",
-                                "0011", "0100", "0100", "0100", "0110", "0110", "0111", "0111");
+                                "0011", "0100", "0100", "0100", "0110", "0110", "0111", "0111",
+                                "0101", "0101", "1000", "1000", "1000");
 constant Result_Array : word_arr := (x"0011", x"0000", x"8000", x"0007", x"0000", x"7FFF", x"FFFE", x"0005",
-                                     x"000D", x"0001", x"0001", x"0000", x"000A", x"0002", x"0006", x"4000");
+                                     x"000D", x"0001", x"0001", x"0000", x"000A", x"0002", x"0006", x"4000",
+                                     x"0006", x"0000", x"FFFC", x"0006", x"C000");
 -- flags packed as "0" & Zero & Carry & Overflow
 constant Flag_Array : nib_arr := ("0000", "0110", "0001", "0000", "0100", "0001", "0010", "0000",
-                                  "0000", "0000", "0000", "0100", "0000", "0000", "0000", "0000");
+                                  "0000", "0000", "0000", "0100", "0000", "0000", "0000", "0000",
+                                  "0000", "0100", "0000", "0000", "0000");
 
 signal A_s, B_s, Result_s : STD_LOGIC_VECTOR(15 downto 0) := (others => '0');
 signal OP_s : STD_LOGIC_VECTOR(3 downto 0) := "0000";

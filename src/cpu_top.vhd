@@ -14,7 +14,8 @@
 --   MUX 2 (REGorIMM)  picks SR2 data or the immediate for the ALU
 --   MUX 3 (ALUorMEM)  picks the ALU result or memory data to write back
 --   MUX 4 (PCSelect)  is inside pc_unit
---   Prog_Sel picks Program 1 (0) or Program 2 (1)
+--   Prog_Sel picks the program (see prog_mem): 000 Program 1, 001 Program 2,
+--   010 to 101 the extension tests (xor, bne, ori, sra)
 --   View_Address / View_Data is the memory viewer port (testbench + zybo)
 --   PC_Out, Instr_Out, State_Out are only for the waveform / board
 --
@@ -33,7 +34,7 @@ use IEEE.STD_LOGIC_1164.ALL;
 entity cpu_top is
     Port ( clk : in STD_LOGIC;
            rst : in STD_LOGIC;
-           Prog_Sel : in STD_LOGIC;
+           Prog_Sel : in STD_LOGIC_VECTOR (2 downto 0);
            View_Address : in STD_LOGIC_VECTOR (7 downto 0);
            View_Data : out STD_LOGIC_VECTOR (15 downto 0);
            Halted : out STD_LOGIC;
@@ -54,7 +55,7 @@ component pc_unit is
 end component;
 
 component prog_mem is
-    Port ( Prog_Sel : in STD_LOGIC;
+    Port ( Prog_Sel : in STD_LOGIC_VECTOR (2 downto 0);
            Address : in STD_LOGIC_VECTOR (7 downto 0);
            Instruction : out STD_LOGIC_VECTOR (15 downto 0));
 end component;
@@ -73,6 +74,7 @@ component decoder is
            Is_Jmp : out STD_LOGIC;
            Is_Halt : out STD_LOGIC;
            Is_Beq : out STD_LOGIC;
+           Is_Bne : out STD_LOGIC;
            Is_Lw : out STD_LOGIC;
            Is_Sw : out STD_LOGIC);
 end component;
@@ -83,6 +85,7 @@ component control_fsm is
            Is_Jmp : in STD_LOGIC;
            Is_Halt : in STD_LOGIC;
            Is_Beq : in STD_LOGIC;
+           Is_Bne : in STD_LOGIC;
            Is_Lw : in STD_LOGIC;
            Is_Sw : in STD_LOGIC;
            Zero : in STD_LOGIC;
@@ -130,7 +133,7 @@ end component;
 signal PCSelect : STD_LOGIC_VECTOR(1 downto 0);
 signal DRSelect, REGorIMM, ALUorMEM, RegW, MemW, Instr_Load, Zero : STD_LOGIC;
 signal OP : STD_LOGIC_VECTOR(3 downto 0);
-signal Is_Jmp, Is_Halt, Is_Beq, Is_Lw, Is_Sw : STD_LOGIC;
+signal Is_Jmp, Is_Halt, Is_Beq, Is_Bne, Is_Lw, Is_Sw : STD_LOGIC;
 
 -- datapath
 signal PC : STD_LOGIC_VECTOR(7 downto 0);
@@ -180,6 +183,7 @@ Decode: decoder port map (
     Is_Jmp => Is_Jmp,
     Is_Halt => Is_Halt,
     Is_Beq => Is_Beq,
+    Is_Bne => Is_Bne,
     Is_Lw => Is_Lw,
     Is_Sw => Is_Sw);
 
@@ -189,6 +193,7 @@ Control: control_fsm port map (
     Is_Jmp => Is_Jmp,
     Is_Halt => Is_Halt,
     Is_Beq => Is_Beq,
+    Is_Bne => Is_Bne,
     Is_Lw => Is_Lw,
     Is_Sw => Is_Sw,
     Zero => Zero,
